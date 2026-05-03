@@ -87,8 +87,8 @@ const getOwnerRequests = asyncHandler(async (req, res) => {
 const updateBookingStatus = asyncHandler(async (req, res) => {
   const { status } = req.body;
 
-  if (!['approved', 'rejected'].includes(status)) {
-    throw new AppError('Status must be approved or rejected', 400);
+  if (!['approved', 'rejected', 'cancelled', 'completed'].includes(status)) {
+    throw new AppError('Invalid status', 400);
   }
 
   const booking = await Booking.findById(req.params.id);
@@ -101,8 +101,39 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
     throw new AppError('Not authorized to update this booking', 403);
   }
 
-  if (booking.status !== 'pending') {
-    throw new AppError('Can only update pending bookings', 400);
+  // Handle state transitions
+  if (booking.status === 'pending' && !['approved', 'rejected'].includes(status)) {
+    throw new AppError('Pending bookings can only be approved or rejected', 400);
+  }
+  if (booking.status === 'approved' && !['cancelled', 'completed'].includes(status)) {
+    throw new AppError('Approved bookings can only be cancelled or completed', 400);
+  }
+  if (['rejected', 'cancelled', 'completed'].includes(booking.status)) {
+    throw new AppError('Cannot update status of a finalized booking', 400);
+  }
+
+  if (status === 'approved') {
+    const property = await Property.findById(booking.propertyId);
+    if (!property.availability) {
+      throw new AppError('Property is no longer available', 400);
+    }
+    
+    // Mark property as unavailable
+    property.availability = false;
+    await property.save();
+
+    // Reject all other pending requests for this property
+    await Booking.updateMany(
+      { propertyId: booking.propertyId, status: 'pending', _id: { $ne: booking._id } },
+      { $set: { status: 'rejected' } }
+    );
+  } else if (status === 'cancelled' || status === 'completed') {
+    // Restore property availability
+    const property = await Property.findById(booking.propertyId);
+    if (property) {
+      property.availability = true;
+      await property.save();
+    }
   }
 
   booking.status = status;
@@ -153,13 +184,24 @@ const cancelBooking = asyncHandler(async (req, res) => {
     throw new AppError('Not authorized to cancel this booking', 403);
   }
 
-  if (booking.status !== 'pending') {
-    throw new AppError('Can only cancel pending bookings', 400);
+  if (booking.status === 'pending') {
+    // If pending, just delete the request
+    await booking.deleteOne();
+    return res.status(200).json({ success: true, message: 'Booking request cancelled successfully' });
+  } else if (booking.status === 'approved') {
+    // If approved, mark as cancelled and restore property availability
+    booking.status = 'cancelled';
+    await booking.save();
+
+    const property = await Property.findById(booking.propertyId);
+    if (property) {
+      property.availability = true;
+      await property.save();
+    }
+    return res.status(200).json({ success: true, message: 'Approved booking cancelled successfully' });
+  } else {
+    throw new AppError('Cannot cancel a rejected, cancelled, or completed booking', 400);
   }
-
-  await booking.deleteOne();
-
-  res.status(200).json({ success: true, message: 'Booking cancelled successfully' });
 });
 
 module.exports = {

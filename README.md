@@ -6,44 +6,83 @@ NestQuest is a full-stack, state-of-the-art property rental and booking platform
 
 ## 📸 Screenshots & Previews
 
-The following sections are pre-configured placeholders for application screenshots. Replace these image paths with your screenshots.
+### 1. Tenant Property Search & Filters Portal
 
-<div align="center">
-  <h3>1. Tenant Property Search & Filters Portal</h3>
-  <!-- PLACEHOLDER: Upload tenant_search.png to a "docs/screenshots" directory and link it below -->
-  <img src="./docs/screenshots/tenant_search.png" alt="Tenant Property Search & Filters Portal" width="85%" style="border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px;" />
-  <p><em>Tenant home page featuring search terms, price sliders, BHK filters, and sorted paginated results.</em></p>
-</div>
+<p align="center">
+  <img src="./screenshots/home.png" alt="Home" width="900">
+</p>
 
-<div align="center">
-  <h3>2. AI-Powered Property Detail & QA RAG Chat</h3>
-  <!-- PLACEHOLDER: Upload property_detail_ai_chat.png to a "docs/screenshots" directory and link it below -->
-  <img src="./docs/screenshots/property_detail_ai_chat.png" alt="AI RAG Assistant Chat" width="85%" style="border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px;" />
-  <p><em>Property details page showcasing image carousels, customer reviews, and the Groq-powered AI property assistant.</em></p>
-</div>
-
-<div align="center">
-  <h3>3. Owner Analytics Dashboard & AI Price Suggester</h3>
-  <!-- PLACEHOLDER: Upload owner_dashboard_price_estimator.png to a "docs/screenshots" directory and link it below -->
-  <img src="./docs/screenshots/owner_dashboard_price_estimator.png" alt="Owner Dashboard & Price Estimator" width="85%" style="border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px;" />
-  <p><em>Owner dashboard displaying listing metrics, aggregated booking analytics, and the AI rental estimator.</em></p>
-</div>
-
-<div align="center">
-  <h3>4. Interactive Real-Time Notifications Dropdown</h3>
-  <!-- PLACEHOLDER: Upload notification_dropdown.png to a "docs/screenshots" directory and link it below -->
-  <img src="./docs/screenshots/notification_dropdown.png" alt="Interactive Notifications Dropdown" width="85%" style="border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px;" />
-  <p><em>Navbar-integrated dropdown showing booking updates, requests, read/unread states, and bulk read actions.</em></p>
-</div>
-
-<div align="center">
-  <h3>5. Generated Professional Lease Agreement Summary (PDF)</h3>
-  <!-- PLACEHOLDER: Upload generated_lease_pdf.png to a "docs/screenshots" directory and link it below -->
-  <img src="./docs/screenshots/generated_lease_pdf.png" alt="Generated Lease Agreement Summary PDF" width="85%" style="border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px;" />
-  <p><em>Sample PDF lease document compiled dynamically with developer metadata, financial figures, and verification stamp.</em></p>
-</div>
+<p align="center">
+<i>Tenant home page featuring search terms, price sliders, BHK filters, and paginated results.</i>
+</p>
 
 ---
+
+### 2. AI-Powered Property Detail & QA RAG Chat
+
+<p align="center">
+  <img src="./screenshots/property-details.png" alt="Property Details" width="900">
+</p>
+
+<p align="center">
+<i>Property details page showcasing image carousel, customer reviews, and the Groq-powered AI assistant.</i>
+</p>
+
+---
+
+### 3. Owner Analytics Dashboard & AI Price Suggester
+
+<table align="center">
+<tr>
+<td align="center">
+<img src="./screenshots/owner-dashboard.png" width="450"><br>
+<b>Owner Dashboard</b>
+</td>
+
+<td align="center">
+<img src="./screenshots/ai-price-suggest.png" width="450"><br>
+<b>AI Price Suggester</b>
+</td>
+</tr>
+</table>
+
+<p align="center">
+<i>Owner dashboard displaying booking analytics alongside the AI-powered rental price estimator.</i>
+</p>
+
+---
+
+### 4. Interactive Real-Time Notifications
+
+<p align="center">
+  <img src="./screenshots/notifications.png" alt="Notifications" width="900">
+</p>
+
+<p align="center">
+<i>Navbar-integrated notification center with booking requests, read/unread status, and bulk actions.</i>
+</p>
+
+---
+
+### 5. Generated Professional Lease Agreement
+
+<table align="center">
+<tr>
+<td align="center">
+<img src="./screenshots/lease-summary.png" width="450"><br>
+<b>Lease Summary - Page 1</b>
+</td>
+
+<td align="center">
+<img src="./screenshots/lease-summary2.png" width="450"><br>
+<b>Lease Summary - Page 2</b>
+</td>
+</tr>
+</table>
+
+<p align="center">
+<i>Professionally generated lease agreement with financial details, verification stamp, and formatted summary.</i>
+</p>
 
 ## 🏗️ System Architecture & Workflow
 

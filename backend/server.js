@@ -13,6 +13,9 @@ const propertyRoutes = require('./routes/properties');
 const bookingRoutes = require('./routes/bookings');
 const reviewRoutes = require('./routes/reviews');
 const uploadRoutes = require('./routes/upload');
+const aiRoutes = require('./routes/ai');
+const ownerRoutes = require('./routes/owner');
+const notificationRoutes = require('./routes/notifications');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 const app = express();
@@ -51,6 +54,9 @@ app.use('/api/properties', propertyRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/owner', ownerRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

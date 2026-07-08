@@ -2,6 +2,7 @@
 const Review = require('../models/Review');
 const Booking = require('../models/Booking');
 const Property = require('../models/Property');
+const mongoose = require('mongoose');
 const { AppError, asyncHandler } = require('../middleware/errorHandler');
 
 // @desc    Get all reviews for a property
@@ -9,6 +10,10 @@ const { AppError, asyncHandler } = require('../middleware/errorHandler');
 // @access  Public
 const getPropertyReviews = asyncHandler(async (req, res) => {
   const { propertyId } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(propertyId)) {
+    throw new AppError('Invalid property id', 400);
+  }
 
   const property = await Property.findById(propertyId);
   if (!property) {
@@ -28,6 +33,10 @@ const getPropertyReviews = asyncHandler(async (req, res) => {
 const createReview = asyncHandler(async (req, res) => {
   const { propertyId } = req.params;
   const { rating, comment } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(propertyId)) {
+    throw new AppError('Invalid property id', 400);
+  }
 
   const property = await Property.findById(propertyId);
   if (!property) {
@@ -94,6 +103,10 @@ const deleteReview = asyncHandler(async (req, res) => {
 // @access  Private (tenant only)
 const canReview = asyncHandler(async (req, res) => {
   const { propertyId } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(propertyId)) {
+    return res.status(400).json({ success: false, message: 'Invalid property id' });
+  }
 
   const approvedBooking = await Booking.findOne({
     propertyId,

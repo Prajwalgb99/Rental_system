@@ -7,6 +7,13 @@ import Pagination from '../components/Pagination';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 const PROPERTY_TYPES = ['apartment', 'house', 'villa', 'studio', 'commercial'];
+const SORT_OPTIONS = [
+  { value: '-createdAt', label: 'Newest' },
+  { value: 'createdAt', label: 'Oldest' },
+  { value: 'rent', label: 'Price: Low to High' },
+  { value: '-rent', label: 'Price: High to Low' },
+  { value: '-averageRating', label: 'Top Rated' },
+];
 
 export default function Home() {
   const [properties, setProperties] = useState([]);
@@ -19,6 +26,8 @@ export default function Home() {
     minRent: '',
     maxRent: '',
     propertyType: '',
+    bedrooms: '',
+    sort: '-createdAt',
     availability: '',
   });
   const [appliedFilters, setAppliedFilters] = useState({});
@@ -53,14 +62,17 @@ export default function Home() {
   };
 
   const clearFilters = () => {
-    const empty = { location: '', minRent: '', maxRent: '', propertyType: '', availability: '' };
+    const empty = { location: '', minRent: '', maxRent: '', propertyType: '', bedrooms: '', sort: '-createdAt', availability: '' };
     setFilters(empty);
     setAppliedFilters({});
     setPage(1);
     setShowFilters(false);
   };
 
-  const hasActiveFilters = Object.values(appliedFilters).some((v) => v !== '' && v !== undefined);
+  const filterValues = { ...appliedFilters };
+  delete filterValues.sort;
+  const activeFilterCount = Object.values(filterValues).filter((v) => v !== '' && v !== undefined).length;
+  const hasActiveFilters = activeFilterCount > 0;
 
   return (
     <div className="page-container animate-fade-in">
@@ -96,6 +108,15 @@ export default function Home() {
           <Search size={16} />
           Search
         </button>
+        <select
+          value={filters.sort}
+          onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}
+          className="form-select bg-slate-900 border border-slate-700 text-slate-100"
+        >
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
         <button
           onClick={() => setShowFilters(!showFilters)}
           className={`btn-secondary flex items-center gap-2 ${hasActiveFilters ? 'border-brand-500 text-brand-400' : ''}`}
@@ -104,7 +125,7 @@ export default function Home() {
           Filters
           {hasActiveFilters && (
             <span className="w-5 h-5 bg-brand-500 rounded-full text-white text-xs flex items-center justify-center">
-              {Object.values(appliedFilters).filter((v) => v).length}
+              {activeFilterCount}
             </span>
           )}
         </button>
@@ -138,6 +159,20 @@ export default function Home() {
                 value={filters.maxRent}
                 onChange={(e) => setFilters((f) => ({ ...f, maxRent: e.target.value }))}
               />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Bedrooms</label>
+              <select
+                value={filters.bedrooms}
+                onChange={(e) => setFilters((f) => ({ ...f, bedrooms: e.target.value }))}
+                className="w-full"
+              >
+                <option value="">Any</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4+</option>
+              </select>
             </div>
             <div className="form-group">
               <label className="form-label">Property Type</label>

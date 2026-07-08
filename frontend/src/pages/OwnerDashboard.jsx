@@ -10,6 +10,10 @@ import { useAuth } from '../context/AuthContext';
 import BookingStatusBadge from '../components/BookingStatusBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
 import toast from 'react-hot-toast';
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend
+} from 'recharts';
 
 const TABS = [
   { key: 'properties', label: 'My Properties', icon: Building2 },
@@ -21,6 +25,7 @@ export default function OwnerDashboard() {
   const [tab, setTab] = useState('properties');
   const [properties, setProperties] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
@@ -29,12 +34,14 @@ export default function OwnerDashboard() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [propRes, bookRes] = await Promise.all([
+        const [propRes, bookRes, analyticsRes] = await Promise.all([
           api.get('/api/properties/my-properties'),
           api.get('/api/bookings/owner-requests'),
+          api.get('/api/owner/analytics'),
         ]);
         setProperties(propRes.data.data);
         setBookings(bookRes.data.data);
+        setAnalytics(analyticsRes.data.data);
       } catch {
         toast.error('Failed to load dashboard data');
       } finally {
@@ -72,10 +79,26 @@ export default function OwnerDashboard() {
   };
 
   const stats = {
-    total: properties.length,
-    available: properties.filter((p) => p.availability).length,
-    pending: bookings.filter((b) => b.status === 'pending').length,
-    approved: bookings.filter((b) => b.status === 'approved').length,
+    total: analytics?.totalProperties ?? properties.length,
+    active: analytics?.bookingsByStatus?.approved ?? bookings.filter((b) => b.status === 'approved').length,
+    pending: analytics?.bookingsByStatus?.pending ?? bookings.filter((b) => b.status === 'pending').length,
+    totalRevenue: analytics?.totalRevenue ?? 0,
+  };
+
+  const chartData = analytics?.bookingsPerProperty || [];
+
+  const statsData = analytics?.bookingsByStatus || {};
+  const pieData = Object.keys(statsData).map((status) => ({
+    name: status,
+    value: statsData[status]
+  })).filter(item => item.value > 0);
+
+  const COLORS = {
+    approved: '#10b981',
+    pending: '#f59e0b',
+    rejected: '#ef4444',
+    cancelled: '#64748b',
+    completed: '#3b82f6'
   };
 
   return (
@@ -95,9 +118,9 @@ export default function OwnerDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {[
           { label: 'Total Properties', value: stats.total, icon: Building2, color: 'text-brand-400' },
-          { label: 'Available', value: stats.available, icon: CheckCircle2, color: 'text-emerald-400' },
+          { label: 'Active Bookings', value: stats.active, icon: CheckCircle2, color: 'text-emerald-400' },
           { label: 'Pending Requests', value: stats.pending, icon: Clock, color: 'text-amber-400' },
-          { label: 'Approved', value: stats.approved, icon: BarChart3, color: 'text-blue-400' },
+          { label: 'Monthly Revenue', value: `₹${stats.totalRevenue.toLocaleString('en-IN')}`, icon: BarChart3, color: 'text-blue-400' },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="card p-5">
             <Icon size={20} className={`${color} mb-3`} />
@@ -105,6 +128,87 @@ export default function OwnerDashboard() {
             <div className="text-slate-500 text-sm mt-0.5">{label}</div>
           </div>
         ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 animate-slide-up">
+        {/* Demand Chart */}
+        <div className="card p-6 lg:col-span-2 flex flex-col justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-slate-100 mb-1">Bookings per Property</h2>
+            <p className="text-slate-500 text-sm mb-6">Visualizing booking demand across your active listings.</p>
+          </div>
+          {chartData.length === 0 ? (
+            <div className="h-[250px] flex items-center justify-center rounded-2xl bg-slate-950 border border-slate-800 text-slate-500">
+              No booking activity yet.
+            </div>
+          ) : (
+            <div className="h-[250px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <XAxis 
+                    dataKey="title" 
+                    stroke="#64748b" 
+                    fontSize={11} 
+                    tickLine={false} 
+                    axisLine={false} 
+                    tickFormatter={(val) => val.length > 15 ? `${val.substring(0, 15)}...` : val} 
+                  />
+                  <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '12px' }}
+                    labelStyle={{ color: '#f8fafc', fontWeight: 'bold' }}
+                    itemStyle={{ color: '#38bdf8' }}
+                    cursor={{ fill: 'rgba(56, 189, 248, 0.05)' }}
+                  />
+                  <Bar dataKey="count" fill="#f97316" radius={[4, 4, 0, 0]} maxBarSize={45} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        {/* Status Ratio Chart */}
+        <div className="card p-6 flex flex-col justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-slate-100 mb-1">Booking Request Breakdown</h2>
+            <p className="text-slate-500 text-sm mb-6">Distribution of booking request statuses.</p>
+          </div>
+          {pieData.length === 0 ? (
+            <div className="h-[250px] flex items-center justify-center rounded-2xl bg-slate-950 border border-slate-800 text-slate-500">
+              No requests received yet.
+            </div>
+          ) : (
+            <div className="h-[250px] w-full relative">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[entry.name] || '#64748b'} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '12px' }}
+                    itemStyle={{ color: '#f8fafc' }}
+                  />
+                  <Legend 
+                    verticalAlign="bottom" 
+                    height={36} 
+                    iconType="circle"
+                    formatter={(value) => <span className="text-xs text-slate-400 capitalize">{value}</span>}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Tabs */}
@@ -251,7 +355,17 @@ export default function OwnerDashboard() {
                             <BookingStatusBadge status={booking.status} />
                           </div>
                           <div className="text-slate-400 text-sm space-y-1">
-                            <p>Tenant: <span className="text-slate-300">{booking.tenantId?.name}</span> ({booking.tenantId?.email})</p>
+                            <p className="flex items-center gap-2 flex-wrap">
+                              <span>Tenant: <span className="text-slate-300 font-medium">{booking.tenantId?.name}</span> ({booking.tenantId?.email})</span>
+                              {booking.tenantId?.email && (
+                                <a
+                                  href={`mailto:${booking.tenantId.email}?subject=Regarding booking request for ${encodeURIComponent(booking.propertyId?.title || '')}`}
+                                  className="text-brand-400 hover:text-brand-300 hover:underline text-xs font-semibold ml-1.5 transition-colors"
+                                >
+                                  Email Tenant
+                                </a>
+                              )}
+                            </p>
                             <p>Location: <span className="text-slate-300">{booking.propertyId?.location}</span></p>
                             {booking.moveInDate && (
                               <p>Move-in: <span className="text-slate-300">

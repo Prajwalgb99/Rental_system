@@ -32,7 +32,15 @@ export default function PropertyDetail() {
   const [reviewLoading, setReviewLoading] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
 
+  const [chatMessages, setChatMessages] = useState([
+    { role: 'ai', text: 'Hi! Ask me anything about this property.' },
+  ]);
+  const [chatQuestion, setChatQuestion] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+
   useEffect(() => {
+    if (!id) return;
+
     const fetchAll = async () => {
       setLoading(true);
       try {
@@ -100,6 +108,26 @@ export default function PropertyDetail() {
       toast.error(err.response?.data?.message || 'Review failed');
     } finally {
       setReviewLoading(false);
+    }
+  };
+
+  const handleSendQuestion = async (e) => {
+    e.preventDefault();
+    const question = chatQuestion.trim();
+    if (!question) return;
+    setChatLoading(true);
+    try {
+      const { data } = await api.post(`/api/properties/${id}/chat`, { question, history: chatMessages });
+      setChatMessages((messages) => [
+        ...messages,
+        { role: 'user', text: question },
+        { role: 'ai', text: data.data.answer },
+      ]);
+      setChatQuestion('');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Chat failed');
+    } finally {
+      setChatLoading(false);
     }
   };
 
@@ -203,10 +231,25 @@ export default function PropertyDetail() {
               <p className="text-slate-400 leading-relaxed whitespace-pre-line">{property.description}</p>
             </div>
 
-            <div className="mt-4 pt-4 border-t border-slate-800">
-              <p className="text-slate-500 text-sm">
-                Listed by <span className="text-slate-300">{property.ownerId?.name}</span>
-              </p>
+            <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">Property Owner</p>
+                <p className="text-slate-200 font-semibold text-base mt-0.5">{property.ownerId?.name}</p>
+              </div>
+              {isAuthenticated ? (
+                property.ownerId?.email && (
+                  <a
+                    href={`mailto:${property.ownerId.email}?subject=Inquiry about ${encodeURIComponent(property.title)}`}
+                    className="btn-secondary !py-2 !px-4 text-sm flex items-center gap-2 hover:border-brand-500/50 hover:text-brand-400"
+                  >
+                    <MessageSquare size={14} /> Contact Owner
+                  </a>
+                )
+              ) : (
+                <span className="text-slate-500 text-xs">
+                  <Link to="/login" className="text-brand-400 hover:underline">Log in</Link> to contact owner
+                </span>
+              )}
             </div>
           </div>
 
@@ -291,9 +334,10 @@ export default function PropertyDetail() {
           </div>
         </div>
 
-        {/* Right: Booking panel */}
+        {/* Right: Booking & Chat panels */}
         <div className="lg:col-span-1">
-          <div className="sticky top-24">
+          <div className="sticky top-24 space-y-6 max-h-[calc(100vh-8rem)] overflow-y-auto pr-1">
+            {/* Booking panel */}
             <div className="card p-6">
               <h3 className="font-display text-xl font-semibold text-slate-100 mb-4">Booking</h3>
 
@@ -387,6 +431,38 @@ export default function PropertyDetail() {
                   )}
                 </>
               )}
+            </div>
+
+            {/* Ask about this property */}
+            <div className="card p-6">
+              <h3 className="font-display text-xl font-semibold text-slate-100 mb-4">Ask about this property</h3>
+              <div className="space-y-4">
+                {chatMessages.map((message, index) => (
+                  <div
+                    key={`${message.role}-${index}`}
+                    className={`rounded-2xl p-4 ${message.role === 'ai' ? 'bg-slate-900 border border-slate-700 text-slate-200' : 'bg-slate-800 border border-slate-700 text-slate-100 self-end'}`}
+                  >
+                    <p className="text-sm leading-6">{message.text}</p>
+                  </div>
+                ))}
+              </div>
+              <form onSubmit={handleSendQuestion} className="mt-5 space-y-3">
+                <textarea
+                  rows={3}
+                  value={chatQuestion}
+                  onChange={(e) => setChatQuestion(e.target.value)}
+                  placeholder="Type your question..."
+                  className="w-full resize-none bg-slate-950 border border-slate-700 text-slate-100 p-3 rounded-2xl"
+                />
+                <button
+                  type="submit"
+                  disabled={chatLoading || !chatQuestion.trim()}
+                  className="btn-primary w-full flex items-center justify-center gap-2"
+                >
+                  {chatLoading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                  Send
+                </button>
+              </form>
             </div>
           </div>
         </div>

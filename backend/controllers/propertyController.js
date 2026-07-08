@@ -14,6 +14,7 @@ const getProperties = asyncHandler(async (req, res) => {
     maxRent,
     availability,
     propertyType,
+    bedrooms,
     sort = '-createdAt',
   } = req.query;
 
@@ -39,6 +40,14 @@ const getProperties = asyncHandler(async (req, res) => {
   // Property type filter
   if (propertyType) {
     filter.propertyType = propertyType;
+  }
+
+  // Bedrooms filter (exact or 4+ grouped)
+  if (bedrooms !== undefined) {
+    const bedroomCount = Number(bedrooms);
+    if (!Number.isNaN(bedroomCount)) {
+      filter.bedrooms = bedroomCount >= 4 ? { $gte: 4 } : bedroomCount;
+    }
   }
 
   const pageNum = Math.max(1, parseInt(page));

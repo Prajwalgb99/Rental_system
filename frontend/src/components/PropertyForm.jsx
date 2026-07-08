@@ -11,6 +11,8 @@ const PROPERTY_TYPES = ['apartment', 'house', 'villa', 'studio', 'commercial'];
 export default function PropertyForm({ initialData = {}, isEdit = false }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [suggestionLoading, setSuggestionLoading] = useState(false);
+  const [suggestion, setSuggestion] = useState(null);
   const [form, setForm] = useState({
     title: initialData.title || '',
     rent: initialData.rent || '',
@@ -37,6 +39,26 @@ export default function PropertyForm({ initialData = {}, isEdit = false }) {
     if (!form.location) errs.location = 'Location is required';
     if (!form.description || form.description.length < 20) errs.description = 'Description must be at least 20 characters';
     return errs;
+  };
+
+  const handleSuggestPrice = async () => {
+    setSuggestion(null);
+    setSuggestionLoading(true);
+    try {
+      const payload = {
+        location: form.location,
+        propertyType: form.propertyType,
+        bedrooms: Number(form.bedrooms),
+        bathrooms: Number(form.bathrooms),
+        description: form.description,
+      };
+      const { data } = await api.post('/api/ai/suggest-price', payload);
+      setSuggestion(data.data);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Price suggestion failed');
+    } finally {
+      setSuggestionLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -74,9 +96,39 @@ export default function PropertyForm({ initialData = {}, isEdit = false }) {
 
         <div className="form-group">
           <label className="form-label">Monthly Rent (₹) *</label>
-          <input name="rent" type="number" min="0" placeholder="25000" value={form.rent} onChange={handleChange}
-            className={errors.rent ? 'border-red-500 w-full' : 'w-full'} />
+          <div className="flex gap-3 flex-col sm:flex-row sm:items-end">
+            <input name="rent" type="number" min="0" placeholder="25000" value={form.rent} onChange={handleChange}
+              className={errors.rent ? 'border-red-500 w-full' : 'w-full'} />
+            <button
+              type="button"
+              onClick={handleSuggestPrice}
+              disabled={suggestionLoading}
+              className="btn-secondary w-full sm:w-auto"
+            >
+              {suggestionLoading ? 'Thinking…' : 'Suggest Price'}
+            </button>
+          </div>
           {errors.rent && <p className="text-red-400 text-xs">{errors.rent}</p>}
+          {suggestion && (
+            <div className="mt-3 rounded-2xl border border-slate-700 bg-slate-950/80 p-4 text-slate-200">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div>
+                  <p className="text-sm text-slate-400">AI Suggestion</p>
+                  <p className="text-lg font-semibold text-slate-100">
+                    ₹{suggestion.min_rent.toLocaleString('en-IN')} – ₹{suggestion.max_rent.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, rent: suggestion.suggested_rent }))}
+                  className="btn-primary text-xs px-3 py-2"
+                >
+                  Use ₹{suggestion.suggested_rent}
+                </button>
+              </div>
+              <p className="text-sm text-slate-400 leading-relaxed">{suggestion.reasoning}</p>
+            </div>
+          )}
         </div>
 
         <div className="form-group">

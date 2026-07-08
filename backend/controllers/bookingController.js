@@ -1,6 +1,7 @@
 // backend/controllers/bookingController.js
 const Booking = require('../models/Booking');
 const Property = require('../models/Property');
+const Notification = require('../models/Notification');
 const { AppError, asyncHandler } = require('../middleware/errorHandler');
 
 // @desc    Create booking request (tenant)
@@ -47,6 +48,16 @@ const createBooking = asyncHandler(async (req, res) => {
     { path: 'tenantId', select: 'name email' },
     { path: 'ownerId', select: 'name email' },
   ]);
+
+  // Create notification for owner
+  await Notification.create({
+    recipient: property.ownerId,
+    sender: req.user._id,
+    bookingId: booking._id,
+    type: 'booking_request',
+    title: 'New Booking Request',
+    message: `${req.user.name} has submitted a booking request for your property: ${property.title}.`,
+  });
 
   res.status(201).json({ success: true, data: populated });
 });
@@ -112,7 +123,7 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
     throw new AppError('Cannot update status of a finalized booking', 400);
   }
 
-  if (status === 'approved') {
+  if (status === 'approved') {  
     const property = await Property.findById(booking.propertyId);
     if (!property.availability) {
       throw new AppError('Property is no longer available', 400);
@@ -144,12 +155,23 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
     { path: 'tenantId', select: 'name email' },
   ]);
 
+  if (['approved', 'rejected'].includes(status)) {
+    await Notification.create({
+      recipient: booking.tenantId,
+      sender: req.user._id,
+      bookingId: booking._id,
+      type: 'booking_status',
+      title: `Booking Request ${status === 'approved' ? 'Approved' : 'Rejected'}`,
+      message: `Your booking request for ${populated.propertyId?.title || 'your selected property'} has been ${status} by the owner.`,
+    });
+  }
+
   res.status(200).json({ success: true, data: populated });
 });
 
 // @desc    Get single booking
 // @route   GET /api/bookings/:id
-// @access  Private
+// @access  Private(Tenet or Owner)
 const getBooking = asyncHandler(async (req, res) => {
   const booking = await Booking.findById(req.params.id)
     .populate('propertyId', 'title location rent images')

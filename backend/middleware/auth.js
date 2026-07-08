@@ -31,7 +31,7 @@ const protect = asyncHandler(async (req, res, next) => {
 
   req.user = user;
   next();
-});
+}); 
 
 // Restrict to specific roles
 const authorize = (...roles) => {

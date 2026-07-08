@@ -69,6 +69,8 @@ const validatePropertyQuery = [
   query('limit').optional().isInt({ min: 1, max: 50 }).withMessage('Limit must be 1-50'),
   query('minRent').optional().isFloat({ min: 0 }).withMessage('minRent must be non-negative'),
   query('maxRent').optional().isFloat({ min: 0 }).withMessage('maxRent must be non-negative'),
+  query('bedrooms').optional().isInt({ min: 0 }).withMessage('Bedrooms filter must be a non-negative integer'),
+  query('sort').optional().isIn(['rent', '-rent', 'averageRating', '-averageRating', 'createdAt', '-createdAt']).withMessage('Invalid sort option'),
   validate,
 ];
 

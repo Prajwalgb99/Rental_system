@@ -3,10 +3,11 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Home, Clock, CheckCircle2, XCircle, Star, Loader2,
-  MapPin, Trash2, ArrowRight, MessageSquare
+  MapPin, Trash2, ArrowRight, MessageSquare, FileText
 } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { jsPDF } from 'jspdf';
 import BookingStatusBadge from '../components/BookingStatusBadge';
 import { StarInput } from '../components/StarRating';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -29,6 +30,144 @@ export default function TenantDashboard() {
   const [reviewForm, setReviewForm] = useState({ rating: 0, comment: '' });
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewedIds, setReviewedIds] = useState(new Set());
+
+  const generateLeasePDF = (booking) => {
+    const doc = new jsPDF();
+    const property = booking.propertyId || {};
+    const owner = booking.ownerId || {};
+    const tenant = user || {};
+
+    // 1. Header Banner
+    doc.setFillColor(15, 23, 42); // bg-slate-900 (primary theme color)
+    doc.rect(0, 0, 210, 40, 'F');
+
+    // Logo & Header text
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(22);
+    doc.text('NestQuest', 15, 25);
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text('LEASE AGREEMENT SUMMARY', 145, 25);
+
+    // 2. Document Meta Info
+    doc.setTextColor(51, 65, 85); // slate-700
+    doc.setFontSize(9);
+    doc.text(`Document ID: NQ-LEASE-${booking._id.substring(0, 8).toUpperCase()}`, 15, 55);
+    doc.text(`Date of Approval: ${new Date(booking.updatedAt || booking.createdAt).toLocaleDateString('en-IN')}`, 15, 60);
+
+    // Draw solid divider line
+    doc.setDrawColor(226, 232, 240); // slate-200
+    doc.line(15, 66, 195, 66);
+
+    // 3. Section: Parties to Agreement
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('1. PARTIES TO AGREEMENT', 15, 75);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139); // slate-500
+    doc.text('LANDLORD (OWNER)', 15, 83);
+    doc.text('TENANT', 110, 83);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(10);
+    doc.text(`Name: ${owner.name || 'N/A'}`, 15, 90);
+    doc.text(`Email: ${owner.email || 'N/A'}`, 15, 95);
+
+    doc.text(`Name: ${tenant.name || 'N/A'}`, 110, 90);
+    doc.text(`Email: ${tenant.email || 'N/A'}`, 110, 95);
+
+    // Draw divider line
+    doc.line(15, 102, 195, 102);
+
+    // 4. Section: Property Details
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('2. PROPERTY DESCRIPTION', 15, 111);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(`Title: ${property.title || 'N/A'}`, 15, 119);
+    doc.text(`Location: ${property.location || 'N/A'}`, 15, 124);
+    doc.text(`Beds/Baths: ${property.bedrooms || 1} BHK`, 15, 129);
+
+    // Draw divider line
+    doc.line(15, 136, 195, 136);
+
+    // 5. Section: Tenancy Terms & Financials
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('3. LEASE TERMS & FINANCIALS', 15, 145);
+
+    // Draw table background box
+    doc.setFillColor(248, 250, 252); // slate-50
+    doc.rect(15, 150, 180, 30, 'F');
+    doc.setDrawColor(241, 245, 249); // slate-100
+    doc.rect(15, 150, 180, 30, 'S');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.text('MONTHLY RENT', 20, 158);
+    doc.text('MOVE-IN DATE', 80, 158);
+    doc.text('LEASE DURATION', 140, 158);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(249, 115, 22); // orange-500
+    doc.text(`INR ${property.rent?.toLocaleString('en-IN') || 0}/mo`, 20, 168);
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text(booking.moveInDate ? new Date(booking.moveInDate).toLocaleDateString('en-IN') : 'N/A', 80, 168);
+    doc.text(`${booking.duration || 12} Months`, 140, 168);
+
+    // Draw divider line
+    doc.setDrawColor(226, 232, 240);
+    doc.line(15, 190, 195, 190);
+
+    // 6. Section: Standard Disclaimers & Rules
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('4. STANDARD RULES & MEMORANDUM', 15, 199);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text('1. Rent payment is due in full on or before the 1st of each calendar month.', 15, 207);
+    doc.text('2. The tenant shall maintain the premises in clean, sanitary and good condition.', 15, 212);
+    doc.text('3. Any alterations or structural changes to the property are strictly prohibited without owner consent.', 15, 217);
+    doc.text('4. This lease summary serves as an official confirmation of booking approval on the NestQuest Portal.', 15, 222);
+
+    // 7. Signatures section
+    doc.setDrawColor(203, 213, 225); // slate-300
+    doc.line(25, 255, 85, 255);
+    doc.line(125, 255, 185, 255);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Landlord / Owner Signature', 37, 261);
+    doc.text('Tenant Signature', 145, 261);
+
+    // 8. Seal/Stamp Box
+    doc.setDrawColor(16, 185, 129); // emerald-500
+    doc.rect(87, 240, 36, 14);
+    doc.setTextColor(16, 185, 129);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.text('APPROVED', 97, 249);
+
+    // Save PDF
+    const filename = `Lease_Summary_${property.title?.replace(/\s+/g, '_') || 'Property'}.pdf`;
+    doc.save(filename);
+  };
 
   useEffect(() => {
     const fetchBookings = async () => {
@@ -194,12 +333,22 @@ export default function TenantDashboard() {
                     </div>
 
                     <div className="flex items-center justify-between mt-3 flex-wrap gap-2">
-                      <div className="text-slate-500 text-xs">
-                        Requested {new Date(booking.createdAt).toLocaleDateString('en-IN', {
-                          day: 'numeric', month: 'short', year: 'numeric'
-                        })}
+                      <div className="text-slate-500 text-xs flex items-center gap-1.5 flex-wrap">
+                        <span>
+                          Requested {new Date(booking.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric', month: 'short', year: 'numeric'
+                          })}
+                        </span>
                         {booking.ownerId && (
-                          <span className="ml-2">· Owner: <span className="text-slate-400">{booking.ownerId.name}</span></span>
+                          <>
+                            <span>·</span>
+                            <span>
+                              Owner: <span className="text-slate-400 font-medium">{booking.ownerId.name}</span>
+                              {booking.ownerId.email && (
+                                <span className="text-slate-500"> ({booking.ownerId.email})</span>
+                              )}
+                            </span>
+                          </>
                         )}
                       </div>
 
@@ -240,8 +389,27 @@ export default function TenantDashboard() {
 
                     {/* Status messages */}
                     {booking.status === 'approved' && (
-                      <div className="mt-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-xs">
-                        🎉 Your booking is approved! Contact the owner to arrange details.
+                      <div className="mt-2 px-4 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-emerald-300">🎉 Your booking is approved!</p>
+                          <p className="text-emerald-400/80 mt-0.5">Please contact the owner at <span className="underline font-medium">{booking.ownerId?.email}</span> to finalize the agreement details.</p>
+                        </div>
+                        <div className="flex gap-2 self-end sm:self-auto flex-wrap">
+                          <button
+                            onClick={() => generateLeasePDF(booking)}
+                            className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white border border-slate-700 transition-colors text-xs font-semibold text-center flex items-center gap-1.5 animate-pulse-subtle"
+                          >
+                            <FileText size={12} /> Lease Summary
+                          </button>
+                          {booking.ownerId?.email && (
+                            <a
+                              href={`mailto:${booking.ownerId.email}?subject=Booking Approved: ${encodeURIComponent(booking.propertyId?.title || '')}`}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors text-xs font-semibold text-center whitespace-nowrap"
+                            >
+                              Email Owner
+                            </a>
+                          )}
+                        </div>
                       </div>
                     )}
                     {booking.status === 'rejected' && (

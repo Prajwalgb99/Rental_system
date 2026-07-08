@@ -12,7 +12,7 @@ const signup = asyncHandler(async (req, res) => {
   const existingUser = await User.findOne({ email });
   if (existingUser) {
     throw new AppError('Email already registered', 400);
-  }
+  } 
 
   const user = await User.create({ name, email, password, role });
   sendTokenResponse(user, 201, res);
